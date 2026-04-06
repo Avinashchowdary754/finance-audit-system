@@ -1,0 +1,75 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ANALYST
+  VIEWER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum RecordType {
+  INCOME
+  EXPENSE
+}
+
+enum RecordStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        String     @id @default(cuid())
+  name      String
+  email     String     @unique
+  password  String
+  role      Role       @default(VIEWER)
+  status    UserStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?
+
+  // Relations
+  records          FinancialRecord[] @relation("RecordCreator")
+  approvedRecords  FinancialRecord[] @relation("RecordApprover")
+
+  @@map("users")
+}
+
+model FinancialRecord {
+  id         String       @id @default(cuid())
+  amount     Decimal      @db.Decimal(15, 2)
+  type       RecordType
+  category   String
+  notes      String?
+  date       DateTime
+  status     RecordStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  deletedAt  DateTime?
+
+  // Relations
+  createdById String
+  createdBy   User   @relation("RecordCreator", fields: [createdById], references: [id])
+
+  approvedById String?
+  approvedBy   User?   @relation("RecordApprover", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  rejectionNote String?
+
+  @@map("financial_records")
+}
